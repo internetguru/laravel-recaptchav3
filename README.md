@@ -169,6 +169,7 @@ $this->mock(RecaptchaV3::class, function ($mock) {
 ## Considerations
 
 - **Next major: drop `WithRecaptcha::rules()`.** A component calling both `validate()` without rules of its own and `verifyRecaptcha()` verifies the same token twice, and Google refuses the second time.
+- **Snippets: do not wait when Google rejects the site key.** `grecaptcha.execute()` throws at once for an unknown key, which `fetchToken` does not catch, so each submit waits the full 10 seconds before the form goes out without a token. Resolve with an empty token in a `catch`.
 
 ## License & Commercial Terms
 
