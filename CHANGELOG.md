@@ -6,8 +6,17 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `verifyRecaptcha()`, `verify()`, the `Recaptcha` rule and `recaptchav3:action` take the expected action and refuse a token fetched for another one.
+- `@recaptchaNotice` prints the sentence Google requires where its badge is hidden.
+- `@recaptchaField` and `@recaptchaScript` take an id as a second argument, for two forms with the same action on one page.
+
 ### Changed
 
+- A token fetched on another domain is refused.
+- Without a site key or secret, reCAPTCHA is off and logs an error, instead of refusing every guest.
+- When Google's script was blocked or failed, the visitor is told that the security check could not load, not that they are not human.
 - When Google cannot be reached or fails, verification lets the visitor through and logs a warning, instead of ending in a server error after up to 30 seconds. Limit the action itself, for example with a throttle, where that matters.
 - Every refusal is logged with its reason, Google's error codes, score and action; a wrong secret is logged as an error.
 
@@ -16,6 +25,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 - Every submit of a form fetches its own token, so a form sent again after a validation error, or from a tab left open, is no longer refused.
 - A Livewire form no longer re-renders every 100 seconds to refresh its token, and no longer fetches tokens nobody reads when it is an `x-ig::form`.
 - A blocked Google script no longer throws errors in the page.
+- A layout with `@recaptchaInit` no longer loads Google's script twice.
+- A token that is not a string is refused instead of ending in a server error.
+- `WithRecaptcha::rules()` requires a token only where reCAPTCHA is on.
 
 ## [1.6.0] - 2026-11-20
 

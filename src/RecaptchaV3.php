@@ -12,6 +12,8 @@ class RecaptchaV3
 {
     private const MAX_TOKEN_LENGTH = 16384;
 
+    private bool $missingKeysReported = false;
+
     public function __construct(
         protected string $origin,
         protected string $sitekey,
@@ -49,7 +51,32 @@ class RecaptchaV3
             return false;
         }
 
-        return true;
+        return $this->hasKeys();
+    }
+
+    /**
+     * Without keys no token can be had, and refusing every guest would only hide the mistake.
+     */
+    private function hasKeys(): bool
+    {
+        if ($this->sitekey !== '' && $this->secret !== '') {
+            return true;
+        }
+
+        if (! $this->missingKeysReported) {
+            $this->missingKeysReported = true;
+            Log::error('reCAPTCHA is off: set RECAPTCHAV3_SITEKEY and RECAPTCHAV3_SECRET');
+        }
+
+        return false;
+    }
+
+    /**
+     * The sentence Google requires where its badge is hidden.
+     */
+    public function notice(): string
+    {
+        return $this->isEnabled() ? (string) __('recaptchav3::messages.notice') : '';
     }
 
     public function initJs(): string
@@ -66,16 +93,19 @@ class RecaptchaV3
         return '<script src="'.$url.'"></script>';
     }
 
-    public function field(string $action): string
+    /**
+     * @param  ?string  $id  tells apart two forms with the same action on one page
+     */
+    public function field(string $action, ?string $id = null): string
     {
         if (! $this->isEnabled()) {
             return '';
         }
 
-        return '<input type="hidden" name="g-recaptcha-response" id="g-recaptcha-response-'.$action.'">';
+        return '<input type="hidden" name="g-recaptcha-response" id="g-recaptcha-response-'.($id ?? $action).'">';
     }
 
-    public function script(string $action): string
+    public function script(string $action, ?string $id = null): string
     {
         if (! $this->isEnabled()) {
             return '';
@@ -85,7 +115,7 @@ class RecaptchaV3
         return "
             <script>
                 document.addEventListener('DOMContentLoaded', function() {
-                    const input = document.getElementById('g-recaptcha-response-".$action."');
+                    const input = document.getElementById('g-recaptcha-response-".($id ?? $action)."');
                     const form = input ? input.form : null;
                     if (!input || (form && form.getAttributeNames().some(function (name) { return name.startsWith('wire:submit'); }))) {
                         return;
@@ -204,8 +234,10 @@ class RecaptchaV3
 
     /**
      * An outage at Google lets the visitor through: refusing would stop every guest form.
+     *
+     * @param  ?string  $action  the action the token must have been fetched for
      */
-    public function verify(?string $token, ?string $ip = null): bool
+    public function verify(?string $token, ?string $ip = null, ?string $action = null): bool
     {
         if (! $this->isEnabled()) {
             return true;
@@ -245,6 +277,14 @@ class RecaptchaV3
             return $this->refuse('rejected', $data);
         }
 
+        if ($action !== null && ($data['action'] ?? null) !== $action) {
+            return $this->refuse('wrong-action', $data);
+        }
+
+        if (isset($data['hostname']) && strcasecmp((string) $data['hostname'], request()->getHost()) !== 0) {
+            return $this->refuse('wrong-hostname', $data);
+        }
+
         if (isset($data['score']) && $data['score'] < $this->score) {
             return $this->refuse('low-score', $data);
         }
@@ -265,6 +305,7 @@ class RecaptchaV3
             'errors' => $errors,
             'score' => $data['score'] ?? null,
             'action' => $data['action'] ?? null,
+            'hostname' => $data['hostname'] ?? null,
         ]);
 
         return false;

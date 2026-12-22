@@ -19,6 +19,15 @@ RECAPTCHAV3_SITEKEY=your-site-key
 RECAPTCHAV3_SECRET=your-secret-key
 ```
 
+Optional settings:
+
+```env
+# The lowest score let through, from 0 (a bot) to 1 (a person)
+RECAPTCHAV3_SCORE=0.7
+# The language of Google's texts
+RECAPTCHAV3_LOCALE=en
+```
+
 Optionally, you can publish the configuration file:
 
 ```bash
@@ -29,14 +38,14 @@ php artisan vendor:publish --tag=recaptchav3-config
 
 ### Initialization
 
-Google recommends loading the reCAPTCHA API on every page to get the most context about user interactions. Add the `@recaptchaInit` directive to your main layout file, preferably in the `<head>` section.
+Nothing to add: a middleware in the `web` group puts Google's script into the `<head>` of every HTML page while reCAPTCHA is on. `@recaptchaInit` prints the same script where a page does not go through that group.
+
+reCAPTCHA is off, and verification passes, in the console, in the `local` and `testing` environments, in demo mode (`app.demo`), for signed-in users, for requests signed with laravel-common, and without the keys, which logs an error.
+
+Where the site hides Google's badge, print the notice Google requires instead, for example in the footer:
 
 ```blade
-<!-- resources/views/layouts/app.blade.php -->
-<head>
-    <!-- ... -->
-    @recaptchaInit
-</head>
+<p>@recaptchaNotice</p>
 ```
 
 ### Standard Forms (Controllers)
@@ -60,18 +69,25 @@ Google recommends loading the reCAPTCHA API on every page to get the most contex
     </form>
     ```
 
-2.  **Controller**: Validate the request.
+2.  **Controller**: Validate the request. The rule alone lets a request without the field through, and a plain `required` fails wherever reCAPTCHA is off, so require the field only while it is on.
 
     ```php
     use Illuminate\Http\Request;
+    use Illuminate\Validation\Rule;
+    use InternetGuru\LaravelRecaptchaV3\RecaptchaV3;
     use InternetGuru\LaravelRecaptchaV3\Rules\Recaptcha;
 
-    public function submit(Request )
+    public function submit(Request $request)
     {
-        ->validate([
-            'g-recaptcha-response' => ['required', new Recaptcha],
-            // OR use the string alias:
-            // 'g-recaptcha-response' => ['required', 'recaptchav3'],
+        $request->validate([
+            'g-recaptcha-response' => [
+                Rule::requiredIf(fn () => app(RecaptchaV3::class)->isEnabled()),
+                new Recaptcha('contact_submit'),
+                // OR use the string alias:
+                // 'recaptchav3:contact_submit',
+            ],
+        ], [
+            'g-recaptcha-response.required' => __('recaptchav3::messages.not-loaded'),
         ]);
 
         // ...
@@ -114,7 +130,7 @@ Google recommends loading the reCAPTCHA API on every page to get the most contex
 
             // Last before the side effect: Google accepts each token only once
             // Verify reCAPTCHA (throws ValidationException on failure)
-            $this->verifyRecaptcha();
+            $this->verifyRecaptcha('contact_save');
 
             // ...
         }
@@ -150,12 +166,7 @@ $this->mock(RecaptchaV3::class, function ($mock) {
 ```
 ## Considerations
 
-- **Check the action and hostname.** `verify()` ignores both in Google's answer, so a token fetched for one form passes any other. Let the caller pass the expected action and refuse a different one. This needs stable action names first: `x-ig::form` in laravel-common appends a random suffix to each (`forms/form.blade.php`), which also makes Google's statistics per action useless; keep the suffix in the element's id only.
-- **Say when the check could not load.** With Google's script blocked, a plain form shows "The g-recaptcha-response field is required" and a Livewire form that the visitor is not human. Add a message of its own here and use it in laravel-user's `PinLoginController`.
-- **Treat missing keys as disabled.** Without a site key and secret, `isEnabled()` is still true and every guest form is refused. Log an error and skip the check.
-- **Refuse a token that is not a string.** An array sent as the token ends in a server error, because `verify()` takes `?string`.
-- **Next major: drop `WithRecaptcha::rules()`.** A component calling `validate()` without rules of its own fails wherever reCAPTCHA is off, and verifies the token a second time where it is on.
-- **Correct the setup docs.** `InjectRecaptchaScript` already loads Google's script on every page, so adding `@recaptchaInit` as the README and the Boost guidelines say loads it twice. The controller example has lost its variables, and its plain `required` fails wherever reCAPTCHA is off.
+- **Next major: drop `WithRecaptcha::rules()`.** A component calling both `validate()` without rules of its own and `verifyRecaptcha()` verifies the same token twice, and Google refuses the second time.
 
 ## License & Commercial Terms
 
