@@ -21,7 +21,10 @@ class InjectRecaptchaScript
 
         // Insert ReCaptcha script before the closing </head> tag
         $recaptchaScript = app(RecaptchaV3::class)->initJs();
-        $content = $response->getContent();
+        $content = (string) $response->getContent();
+        if (str_contains($content, $recaptchaScript)) {
+            return $response;
+        }
         $content = str_replace('</head>', $recaptchaScript.'</head>', $content);
 
         $response->setContent($content);

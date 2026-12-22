@@ -2,6 +2,7 @@
 
 namespace InternetGuru\LaravelRecaptchaV3\Traits;
 
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use InternetGuru\LaravelRecaptchaV3\RecaptchaV3;
 
@@ -10,13 +11,16 @@ trait WithRecaptcha
 {
     public $recaptchaToken;
 
-    public function verifyRecaptcha(): void
+    /**
+     * @param  ?string  $action  the action given to `@recaptchaLivewire`
+     */
+    public function verifyRecaptcha(?string $action = null): void
     {
-        $recaptcha = app(RecaptchaV3::class);
+        $token = is_string($this->recaptchaToken) ? $this->recaptchaToken : '';
 
-        if (! $recaptcha->verify($this->recaptchaToken)) {
+        if (! app(RecaptchaV3::class)->verify($token, action: $action)) {
             throw ValidationException::withMessages([
-                'recaptchaToken' => [__('recaptchav3::messages.failed')],
+                'recaptchaToken' => [__($token === '' ? 'recaptchav3::messages.not-loaded' : 'recaptchav3::messages.failed')],
             ]);
         }
     }
@@ -24,7 +28,7 @@ trait WithRecaptcha
     public function rules()
     {
         return [
-            'recaptchaToken' => ['required', 'recaptchav3'],
+            'recaptchaToken' => [Rule::requiredIf(fn () => app(RecaptchaV3::class)->isEnabled()), 'recaptchav3'],
         ];
     }
 }
