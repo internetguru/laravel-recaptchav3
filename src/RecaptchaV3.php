@@ -251,7 +251,8 @@ class RecaptchaV3
                                 }
                             };
                             // Browsers ignore a submit requested while the held one is still being dispatched
-                            Promise.all(pending).then(function () { setTimeout(release, 0); });
+                            const releaseLater = function () { setTimeout(release, 0); };
+                            Promise.all(pending).then(releaseLater, releaseLater);
                         }, true);
                     }
                     held.sources.set(".$element.', { fetchToken: fetchToken, store: store });';
