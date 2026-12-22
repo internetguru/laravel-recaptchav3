@@ -112,6 +112,8 @@ Where the site hides Google's badge, print the notice Google requires instead, f
     </div>
     ```
 
+    The token is fetched when the form is submitted, so verify it in the action of `wire:submit`; an action called by `wire:click` or `$wire` inside the form gets none. Outside a form it is fetched on the first interaction with the parent element. While the token is on its way, the form has `aria-busy="true"`.
+
 2.  **Component**: Use the trait and verify.
 
     ```php
@@ -139,7 +141,7 @@ Where the site hides Google's badge, print the notice Google requires instead, f
 
 ## When Google Is Unavailable
 
-Verification passes and logs a warning when Google cannot be reached within a few seconds or answers with a server error, so an outage does not stop your forms. Give an action open to guests a throttle of its own as well. Refusals are logged at the `info` level with their reason, error codes and score; a wrong secret is logged as an error.
+Verification passes and logs a warning when Google cannot be reached within a few seconds or answers with a server error, so an outage does not stop your forms. Give an action open to guests a throttle of its own as well. Refusals are logged at the `info` level with their reason, error codes and score; a wrong action or hostname as a warning and a wrong secret as an error, as these point to the setup.
 
 ## Translations
 

@@ -95,7 +95,7 @@ class RecaptchaTest extends TestCase
             'low score' => [['success' => true, 'score' => 0.3], false, 'info'],
             'used token' => [['success' => false, 'error-codes' => ['timeout-or-duplicate']], false, 'info'],
             'own domain' => [['success' => true, 'score' => 0.9, 'hostname' => 'LOCALHOST'], true, null],
-            'other domain' => [['success' => true, 'score' => 0.9, 'hostname' => 'example.com'], false, 'info'],
+            'other domain' => [['success' => true, 'score' => 0.9, 'hostname' => 'example.com'], false, 'warning'],
             'wrong secret' => [['success' => false, 'error-codes' => ['invalid-input-secret']], false, 'error'],
         ];
     }

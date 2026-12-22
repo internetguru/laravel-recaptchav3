@@ -14,11 +14,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Changed
 
-- A token fetched on another domain is refused.
-- Without a site key or secret, reCAPTCHA is off and logs an error, instead of refusing every guest.
+- A token fetched on another domain is refused, which is logged as a warning.
+- In a `<form>`, `@recaptchaLivewire` fetches the token when the form is submitted, not on the first interaction. An action verifying it must run from the form's `wire:submit`, not from a `wire:click` inside the form.
+- Without a site key or secret, reCAPTCHA is off and logs an error once an hour, instead of refusing every guest.
 - When Google's script was blocked or failed, the visitor is told that the security check could not load, not that they are not human.
 - When Google cannot be reached or fails, verification lets the visitor through and logs a warning, instead of ending in a server error after up to 30 seconds. Limit the action itself, for example with a throttle, where that matters.
-- Every refusal is logged with its reason, Google's error codes, score and action; a wrong secret is logged as an error.
+- Every refusal is logged with its reason, Google's error codes, score, action and hostname; a wrong secret is logged as an error.
 
 ### Fixed
 

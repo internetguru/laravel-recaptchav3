@@ -5,14 +5,13 @@ namespace InternetGuru\LaravelRecaptchaV3;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use InternetGuru\LaravelCommon\Support\Helpers;
 
 class RecaptchaV3
 {
     private const MAX_TOKEN_LENGTH = 16384;
-
-    private bool $missingKeysReported = false;
 
     public function __construct(
         protected string $origin,
@@ -63,8 +62,7 @@ class RecaptchaV3
             return true;
         }
 
-        if (! $this->missingKeysReported) {
-            $this->missingKeysReported = true;
+        if (Cache::add('recaptchav3-missing-keys', true, 3600)) {
             Log::error('reCAPTCHA is off: set RECAPTCHAV3_SITEKEY and RECAPTCHAV3_SECRET');
         }
 
@@ -130,7 +128,7 @@ class RecaptchaV3
                     refresh();
                     setInterval(refresh, 100000);
                     if (form) {
-                        '.$this->submitWithFreshTokenJs().'
+                        '.$this->submitWithFreshTokenJs('input').'
                     }
                 });
             </script>
@@ -156,7 +154,7 @@ class RecaptchaV3
                 const fetchToken = ".$this->fetchTokenJs($action).";
                 const store = function (token) { \$wire.set('recaptchaToken', token, false); };
                 if (form) {
-                    ".$this->submitWithFreshTokenJs()."
+                    ".$this->submitWithFreshTokenJs('$el')."
                 } else {
                     const host = \$el.parentElement || \$el;
                     let started = false;
@@ -189,7 +187,7 @@ class RecaptchaV3
                             resolve('');
                             return;
                         }
-                        setTimeout(function () { resolve(''); }, 5000);
+                        setTimeout(function () { resolve(''); }, 10000);
                         grecaptcha.ready(function () {
                             grecaptcha.execute('".$this->sitekey."', {action: '".$action."'})
                                 .then(function (token) { resolve(token || ''); }, function () { resolve(''); });
@@ -199,37 +197,64 @@ class RecaptchaV3
     }
 
     /**
-     * Holds each submit of `form` back until `store` has a token of its own, then repeats it.
+     * Holds each submit of `form` back until every token on it is fresh, then repeats it.
+     *
+     * The state sits on the form: two snippets holding it back each on its own would repeat
+     * each other's submit forever.
      */
-    private function submitWithFreshTokenJs(): string
+    private function submitWithFreshTokenJs(string $element): string
     {
-        return "let fetching = false;
-                    let repeating = false;
-                    form.addEventListener('submit', function (event) {
-                        if (repeating) {
-                            return;
-                        }
-                        event.preventDefault();
-                        event.stopImmediatePropagation();
-                        if (fetching) {
-                            return;
-                        }
-                        fetching = true;
-                        const submitter = event.submitter;
-                        fetchToken().then(function (token) {
-                            store(token);
-                            // Browsers ignore a submit requested while the held one is still being dispatched
-                            setTimeout(function () {
-                                fetching = false;
-                                repeating = true;
-                                try {
-                                    form.requestSubmit(submitter && submitter.form === form ? submitter : null);
-                                } finally {
-                                    repeating = false;
+        return "let held = form.igRecaptcha;
+                    if (!held) {
+                        held = form.igRecaptcha = { fetching: false, repeating: false, sources: new Map() };
+                        const repeat = function (submitter) {
+                            const button = submitter && submitter.form === form ? submitter : null;
+                            if (form.requestSubmit) {
+                                form.requestSubmit(button);
+                            } else if (form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))) {
+                                if (button && button.name) {
+                                    const field = document.createElement('input');
+                                    field.type = 'hidden';
+                                    field.name = button.name;
+                                    field.value = button.value;
+                                    form.appendChild(field);
                                 }
-                            }, 0);
-                        });
-                    }, true);";
+                                HTMLFormElement.prototype.submit.call(form);
+                            }
+                        };
+                        form.addEventListener('submit', function (event) {
+                            if (held.repeating) {
+                                return;
+                            }
+                            event.preventDefault();
+                            event.stopImmediatePropagation();
+                            if (held.fetching) {
+                                return;
+                            }
+                            held.fetching = true;
+                            form.setAttribute('aria-busy', 'true');
+                            const submitter = event.submitter;
+                            const pending = [];
+                            held.sources.forEach(function (source, element) {
+                                if (element.isConnected) {
+                                    pending.push(source.fetchToken().then(source.store));
+                                }
+                            });
+                            const release = function () {
+                                held.fetching = false;
+                                form.removeAttribute('aria-busy');
+                                held.repeating = true;
+                                try {
+                                    repeat(submitter);
+                                } finally {
+                                    held.repeating = false;
+                                }
+                            };
+                            // Browsers ignore a submit requested while the held one is still being dispatched
+                            Promise.all(pending).then(function () { setTimeout(release, 0); });
+                        }, true);
+                    }
+                    held.sources.set(".$element.', { fetchToken: fetchToken, store: store });';
     }
 
     /**
@@ -300,7 +325,14 @@ class RecaptchaV3
         $errors = (array) ($data['error-codes'] ?? []);
         $wrongSecret = array_intersect($errors, ['missing-input-secret', 'invalid-input-secret']) !== [];
 
-        Log::log($wrongSecret ? 'error' : 'info', 'reCAPTCHA refused', [
+        // A wrong action or hostname points to a mistake in the setup, which would refuse every guest
+        $level = match (true) {
+            $wrongSecret => 'error',
+            in_array($reason, ['wrong-action', 'wrong-hostname'], true) => 'warning',
+            default => 'info',
+        };
+
+        Log::log($level, 'reCAPTCHA refused', [
             'reason' => $reason,
             'errors' => $errors,
             'score' => $data['score'] ?? null,
