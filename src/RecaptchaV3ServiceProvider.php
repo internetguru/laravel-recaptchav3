@@ -18,8 +18,8 @@ class RecaptchaV3ServiceProvider extends ServiceProvider
         $this->app->singleton(RecaptchaV3::class, function ($app) {
             return new RecaptchaV3(
                 origin: config('recaptchav3.origin', 'https://www.google.com/recaptcha'),
-                sitekey: config('recaptchav3.sitekey'),
-                secret: config('recaptchav3.secret'),
+                sitekey: (string) config('recaptchav3.sitekey'),
+                secret: (string) config('recaptchav3.secret'),
                 locale: config('recaptchav3.locale'),
                 score: config('recaptchav3.score'),
                 http: $app['Illuminate\Http\Client\Factory'],
@@ -65,8 +65,12 @@ class RecaptchaV3ServiceProvider extends ServiceProvider
             return "<?php echo app(\InternetGuru\LaravelRecaptchaV3\RecaptchaV3::class)->livewire($expression); ?>";
         });
 
+        Blade::directive('recaptchaNotice', function () {
+            return "<?php echo app(\InternetGuru\LaravelRecaptchaV3\RecaptchaV3::class)->notice(); ?>";
+        });
+
         Validator::extend('recaptchav3', function ($attribute, $value, $parameters, $validator) {
-            return app(RecaptchaV3::class)->verify($value);
+            return app(RecaptchaV3::class)->verify(is_string($value) ? $value : null, action: $parameters[0] ?? null);
         });
 
         Validator::replacer('recaptchav3', function ($message, $attribute, $rule, $parameters) {

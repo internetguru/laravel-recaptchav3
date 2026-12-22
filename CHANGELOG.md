@@ -4,6 +4,36 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [1.7.0] - 2026-12-21
+
+_Stable release based on [1.7.0-rc.1]._
+
+## [1.7.0-rc.1] - 2026-12-21
+
+### Added
+
+- `verifyRecaptcha()`, `verify()`, the `Recaptcha` rule and `recaptchav3:action` take the expected action and refuse a token fetched for another one.
+- `@recaptchaNotice` prints the sentence Google requires where its badge is hidden.
+- `@recaptchaField` and `@recaptchaScript` take an id as a second argument, for two forms with the same action on one page.
+
+### Changed
+
+- A token fetched on another domain is refused, which is logged as a warning.
+- In a `<form>`, `@recaptchaLivewire` fetches the token when the form is submitted, not on the first interaction. An action verifying it must run from the form's `wire:submit`, not from a `wire:click` inside the form.
+- Without a site key or secret, reCAPTCHA is off and logs an error once an hour, instead of refusing every guest.
+- When Google's script was blocked or failed, the visitor is told that the security check could not load, not that they are not human.
+- When Google cannot be reached or fails, verification lets the visitor through and logs a warning, instead of ending in a server error after up to 30 seconds. Limit the action itself, for example with a throttle, where that matters.
+- Every refusal is logged with its reason, Google's error codes, score, action and hostname; a wrong secret is logged as an error.
+
+### Fixed
+
+- Every submit of a form fetches its own token, so a form sent again after a validation error, or from a tab left open, is no longer refused.
+- A Livewire form no longer re-renders every 100 seconds to refresh its token, and no longer fetches tokens nobody reads when it is an `x-ig::form`.
+- A blocked Google script no longer throws errors in the page.
+- A layout with `@recaptchaInit` no longer loads Google's script twice.
+- A token that is not a string is refused instead of ending in a server error.
+- `WithRecaptcha::rules()` requires a token only where reCAPTCHA is on.
+
 ## [1.6.0] - 2026-11-20
 
 _Stable release based on [1.6.0-rc.1]._
@@ -201,6 +231,8 @@ _Stable release based on [3.0.0-rc.1]._
 
 - New changelog file.
 
+[1.7.0]: https://github.com/internetguru/laravel-recaptchav3/compare/v1.6.0...v1.7.0
+[1.7.0-rc.1]: https://github.com/internetguru/laravel-recaptchav3/compare/v1.6.0...staging
 [1.6.0]: https://github.com/internetguru/laravel-recaptchav3/compare/v1.5.0...v1.6.0
 [1.6.0-rc.1]: https://github.com/internetguru/laravel-recaptchav3/releases/tag/v1.5.0
 [1.5.0]: https://github.com/internetguru/laravel-recaptchav3/compare/v1.4.0...v1.5.0
