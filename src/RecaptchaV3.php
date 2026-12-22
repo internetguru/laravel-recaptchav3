@@ -2,12 +2,16 @@
 
 namespace InternetGuru\LaravelRecaptchaV3;
 
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use InternetGuru\LaravelCommon\Support\Helpers;
 
 class RecaptchaV3
 {
+    private const MAX_TOKEN_LENGTH = 16384;
+
     public function __construct(
         protected string $origin,
         protected string $sitekey,
@@ -77,33 +81,38 @@ class RecaptchaV3
             return '';
         }
 
+        // Livewire never reads this field, so its forms are left to livewire()
         return "
             <script>
                 document.addEventListener('DOMContentLoaded', function() {
-                    var input = document.getElementById('g-recaptcha-response-".$action."');
-                    if (input) {
-                        grecaptcha.ready(function() {
-                            var refresh = function() {
-                                grecaptcha.execute('".$this->sitekey."', {action: '".$action."'}).then(function(token) {
-                                    input.value = token;
-                                });
-                            };
-                            refresh();
-                            setInterval(refresh, 100000);
-                        });
+                    const input = document.getElementById('g-recaptcha-response-".$action."');
+                    const form = input ? input.form : null;
+                    if (!input || (form && form.getAttributeNames().some(function (name) { return name.startsWith('wire:submit'); }))) {
+                        return;
+                    }
+                    const fetchToken = ".$this->fetchTokenJs($action).';
+                    const store = function (token) {
+                        if (token) {
+                            input.value = token;
+                        }
+                    };
+                    const refresh = function () { fetchToken().then(store); };
+                    refresh();
+                    setInterval(refresh, 100000);
+                    if (form) {
+                        '.$this->submitWithFreshTokenJs().'
                     }
                 });
             </script>
-        ";
+        ';
     }
 
     /**
-     * Alpine snippet keeping the `recaptchaToken` property of a Livewire component fresh.
+     * Alpine snippet filling the `recaptchaToken` property of a Livewire component.
      *
-     * The token is fetched on the first interaction with the surrounding form instead of on
-     * render, so a form that is never used (e.g. one inside a closed modal) does not spend a
-     * token on every page load, and a form revealed client-side still has its token in place
-     * before it is submitted.
+     * Google accepts each token once and for two minutes, so every submit of the surrounding
+     * form fetches its own. Without a form there is no submit to wait for: the token is then
+     * fetched on the first interaction and kept fresh.
      */
     public function livewire(string $action): string
     {
@@ -113,30 +122,89 @@ class RecaptchaV3
 
         return "
             <div x-data x-init=\"
-                let host = \$el.closest('form') || \$el.parentElement || \$el;
-                let started = false;
-                const start = function () {
-                    if (started) {
-                        return;
-                    }
-                    started = true;
-                    grecaptcha.ready(function () {
-                        const refresh = function () {
-                            grecaptcha.execute('".$this->sitekey."', {action: '".$action."'})
-                                .then(function (token) {
-                                    \$wire.set('recaptchaToken', token);
-                                });
-                        };
+                let form = \$el.closest('form');
+                const fetchToken = ".$this->fetchTokenJs($action).";
+                const store = function (token) { \$wire.set('recaptchaToken', token, false); };
+                if (form) {
+                    ".$this->submitWithFreshTokenJs()."
+                } else {
+                    const host = \$el.parentElement || \$el;
+                    let started = false;
+                    const start = function () {
+                        if (started) {
+                            return;
+                        }
+                        started = true;
+                        const refresh = function () { fetchToken().then(store); };
                         refresh();
                         setInterval(refresh, 100000);
-                    });
-                };
-                host.addEventListener('focusin', start);
-                host.addEventListener('pointerdown', start);
+                    };
+                    host.addEventListener('focusin', start);
+                    host.addEventListener('pointerdown', start);
+                }
             \"></div>
         ";
     }
 
+    /**
+     * A function resolving to a token, or to an empty string when Google's script is blocked, fails or hangs.
+     *
+     * The snippets also end up in an HTML attribute, so they must not contain double quotes.
+     */
+    private function fetchTokenJs(string $action): string
+    {
+        return "function () {
+                    return new Promise(function (resolve) {
+                        if (typeof grecaptcha === 'undefined') {
+                            resolve('');
+                            return;
+                        }
+                        setTimeout(function () { resolve(''); }, 5000);
+                        grecaptcha.ready(function () {
+                            grecaptcha.execute('".$this->sitekey."', {action: '".$action."'})
+                                .then(function (token) { resolve(token || ''); }, function () { resolve(''); });
+                        });
+                    });
+                }";
+    }
+
+    /**
+     * Holds each submit of `form` back until `store` has a token of its own, then repeats it.
+     */
+    private function submitWithFreshTokenJs(): string
+    {
+        return "let fetching = false;
+                    let repeating = false;
+                    form.addEventListener('submit', function (event) {
+                        if (repeating) {
+                            return;
+                        }
+                        event.preventDefault();
+                        event.stopImmediatePropagation();
+                        if (fetching) {
+                            return;
+                        }
+                        fetching = true;
+                        const submitter = event.submitter;
+                        fetchToken().then(function (token) {
+                            store(token);
+                            // Browsers ignore a submit requested while the held one is still being dispatched
+                            setTimeout(function () {
+                                fetching = false;
+                                repeating = true;
+                                try {
+                                    form.requestSubmit(submitter && submitter.form === form ? submitter : null);
+                                } finally {
+                                    repeating = false;
+                                }
+                            }, 0);
+                        });
+                    }, true);";
+    }
+
+    /**
+     * An outage at Google lets the visitor through: refusing would stop every guest form.
+     */
     public function verify(?string $token, ?string $ip = null): bool
     {
         if (! $this->isEnabled()) {
@@ -144,25 +212,61 @@ class RecaptchaV3
         }
 
         if (empty($token)) {
-            return false;
+            return $this->refuse('missing-token');
         }
 
-        $response = $this->http->asForm()->post($this->origin.'/api/siteverify', [
-            'secret' => $this->secret,
-            'response' => $token,
-            'remoteip' => $ip ?? $this->request->ip(),
-        ]);
+        // An oversized token could make Google fail on purpose, and an outage lets the visitor through
+        if (strlen($token) > self::MAX_TOKEN_LENGTH) {
+            return $this->refuse('oversized-token');
+        }
+
+        try {
+            $response = $this->http->asForm()->connectTimeout(3)->timeout(5)->post($this->origin.'/api/siteverify', [
+                'secret' => $this->secret,
+                'response' => $token,
+                'remoteip' => $ip ?? $this->request->ip(),
+            ]);
+        } catch (ConnectionException $e) {
+            Log::warning('reCAPTCHA unavailable, visitor let through', ['error' => $e->getMessage()]);
+
+            return true;
+        }
+
+        if ($response->serverError()) {
+            Log::warning('reCAPTCHA unavailable, visitor let through', ['status' => $response->status()]);
+
+            return true;
+        }
 
         $data = $response->json();
+        $data = is_array($data) ? $data : [];
 
         if (! ($data['success'] ?? false)) {
-            return false;
+            return $this->refuse('rejected', $data);
         }
 
         if (isset($data['score']) && $data['score'] < $this->score) {
-            return false;
+            return $this->refuse('low-score', $data);
         }
 
         return true;
+    }
+
+    /**
+     * @param  array<mixed>  $data  Google's answer
+     */
+    private function refuse(string $reason, array $data = []): false
+    {
+        $errors = (array) ($data['error-codes'] ?? []);
+        $wrongSecret = array_intersect($errors, ['missing-input-secret', 'invalid-input-secret']) !== [];
+
+        Log::log($wrongSecret ? 'error' : 'info', 'reCAPTCHA refused', [
+            'reason' => $reason,
+            'errors' => $errors,
+            'score' => $data['score'] ?? null,
+            'action' => $data['action'] ?? null,
+        ]);
+
+        return false;
     }
 }

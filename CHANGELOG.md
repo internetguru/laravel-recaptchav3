@@ -6,6 +6,17 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- When Google cannot be reached or fails, verification lets the visitor through and logs a warning, instead of ending in a server error after up to 30 seconds. Limit the action itself, for example with a throttle, where that matters.
+- Every refusal is logged with its reason, Google's error codes, score and action; a wrong secret is logged as an error.
+
+### Fixed
+
+- Every submit of a form fetches its own token, so a form sent again after a validation error, or from a tab left open, is no longer refused.
+- A Livewire form no longer re-renders every 100 seconds to refresh its token, and no longer fetches tokens nobody reads when it is an `x-ig::form`.
+- A blocked Google script no longer throws errors in the page.
+
 ## [1.6.0] - 2026-11-20
 
 _Stable release based on [1.6.0-rc.1]._

@@ -17,5 +17,7 @@ The keys come from `RECAPTCHAV3_SITEKEY` and `RECAPTCHAV3_SECRET`. So a missing 
 
 - The layout loads the API once with `@recaptchaInit` in `<head>`.
 - **Plain form:** `@recaptchaField('action_name')` inside the form and `@recaptchaScript('action_name')` after its fields. Validate with `'g-recaptcha-response' => [Rule::requiredIf(fn () => app(RecaptchaV3::class)->isEnabled()), new Recaptcha]`. Laravel skips a rule when its field is missing, so the `Recaptcha` rule (or the `recaptchav3` string rule) alone lets a request that omits the field through. A plain `required`, on the other hand, fails wherever reCAPTCHA is disabled and the field is not rendered.
-- **Livewire:** `@recaptchaLivewire('action_name')` in the form, the `WithRecaptcha` trait on the component, and `$this->verifyRecaptcha()` at the start of the action. It throws a `ValidationException` on failure.
+- **Livewire:** `@recaptchaLivewire('action_name')` in the form, the `WithRecaptcha` trait on the component, and `$this->verifyRecaptcha()` in the action, after validation and right before the side effect. It throws a `ValidationException` on failure.
+- Google accepts each token once: verify it once per submit. The snippets fetch a new one for every submit.
+- When Google is unavailable, verification passes and logs a warning, so give an action open to guests a throttle too.
 - Action names may contain only letters, digits, slashes and underscores (Google's rule); `x-ig::form` derives its own.

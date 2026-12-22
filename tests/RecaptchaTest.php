@@ -6,9 +6,12 @@ use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use InternetGuru\LaravelRecaptchaV3\Middleware\InjectRecaptchaScript;
 use InternetGuru\LaravelRecaptchaV3\RecaptchaV3;
 use Orchestra\Testbench\Attributes\DefineEnvironment;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 class RecaptchaTest extends TestCase
 {
@@ -41,28 +44,75 @@ class RecaptchaTest extends TestCase
         $this->assertTrue($validator->passes());
     }
 
-    public function test_livewire_snippet_fetches_the_token_on_the_first_form_interaction()
+    public function test_livewire_snippet_fetches_a_token_of_its_own_for_every_submit()
     {
         $html = $this->enabledRecaptcha()->livewire('feedback_send');
 
-        $this->assertStringContainsString("addEventListener('focusin', start)", $html);
-        $this->assertStringContainsString("addEventListener('pointerdown', start)", $html);
+        $this->assertStringContainsString("form.addEventListener('submit'", $html);
         $this->assertStringContainsString("grecaptcha.execute('sitekey', {action: 'feedback_send'})", $html);
-        $this->assertStringContainsString("\$wire.set('recaptchaToken', token)", $html);
+        // Deferred, so the token travels with the submit instead of re-rendering the component
+        $this->assertStringContainsString("\$wire.set('recaptchaToken', token, false)", $html);
     }
 
-    public function test_livewire_snippet_does_not_execute_recaptcha_on_render()
+    public function test_livewire_snippet_stays_inside_its_attribute()
     {
         $html = $this->enabledRecaptcha()->livewire('feedback_send');
 
-        // The token must not be requested before the form is used, otherwise a hidden form
-        // (e.g. inside a closed modal) spends a token on every page load.
-        $this->assertStringContainsString('let started = false;', $html);
-        $this->assertGreaterThan(
-            strpos($html, 'started = true;'),
-            strpos($html, 'grecaptcha.ready('),
-            'reCAPTCHA must only be executed after the first interaction started the refresh loop.'
-        );
+        $this->assertSame(2, substr_count($html, '"'));
+    }
+
+    public function test_plain_form_script_fetches_a_token_for_every_submit()
+    {
+        $html = $this->enabledRecaptcha()->script('login');
+
+        $this->assertStringContainsString("form.addEventListener('submit'", $html);
+        $this->assertStringContainsString("startsWith('wire:submit')", $html);
+    }
+
+    /** @param  array<string, mixed>  $answer */
+    #[DataProvider('googleAnswers')]
+    public function test_verify_follows_the_answer_of_google(array $answer, bool $passes, ?string $level)
+    {
+        Log::spy();
+        Http::fake(['*/api/siteverify' => Http::response($answer)]);
+
+        $this->assertSame($passes, $this->enabledRecaptcha()->verify('token'));
+
+        $level === null
+            ? Log::shouldNotHaveReceived('log')
+            : Log::shouldHaveReceived('log')->once()->withArgs(fn (string $logged) => $logged === $level);
+    }
+
+    /** @return array<string, array{array<string, mixed>, bool, ?string}> */
+    public static function googleAnswers(): array
+    {
+        return [
+            'good score' => [['success' => true, 'score' => 0.9], true, null],
+            'low score' => [['success' => true, 'score' => 0.3], false, 'info'],
+            'used token' => [['success' => false, 'error-codes' => ['timeout-or-duplicate']], false, 'info'],
+            'wrong secret' => [['success' => false, 'error-codes' => ['invalid-input-secret']], false, 'error'],
+        ];
+    }
+
+    public function test_verify_lets_the_visitor_through_and_logs_when_google_is_unavailable()
+    {
+        Log::spy();
+        Http::fakeSequence('*/api/siteverify')->pushFailedConnection()->pushStatus(503);
+
+        $this->assertTrue($this->enabledRecaptcha()->verify('token'));
+        $this->assertTrue($this->enabledRecaptcha()->verify('token'));
+
+        Log::shouldHaveReceived('warning')->twice();
+    }
+
+    public function test_verify_refuses_an_unusable_token_without_asking_google()
+    {
+        Http::fake();
+
+        $this->assertFalse($this->enabledRecaptcha()->verify(''));
+        $this->assertFalse($this->enabledRecaptcha()->verify(str_repeat('a', 20000)));
+
+        Http::assertNothingSent();
     }
 
     public function test_livewire_snippet_starts_with_a_declaration_alpine_can_evaluate()
