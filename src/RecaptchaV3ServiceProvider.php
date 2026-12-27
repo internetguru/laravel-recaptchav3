@@ -7,6 +7,7 @@ use Illuminate\Foundation\Http\Kernel as HttpKernel;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\ServiceProvider;
+use InternetGuru\LaravelCommon\Support\PrivacyPolicy;
 use InternetGuru\LaravelRecaptchaV3\Middleware\InjectRecaptchaScript;
 
 class RecaptchaV3ServiceProvider extends ServiceProvider
@@ -31,6 +32,13 @@ class RecaptchaV3ServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->loadTranslationsFrom(__DIR__.'/lang', 'recaptchav3');
+        $this->loadViewsFrom(__DIR__.'/views', 'recaptchav3');
+
+        // The reCAPTCHA section of the shared privacy page. laravel-common is optional here
+        // (it requires this package, not the other way round), so register only when present.
+        if (class_exists(PrivacyPolicy::class)) {
+            PrivacyPolicy::register('recaptcha', 'recaptchav3::privacy.recaptcha', 50);
+        }
 
         if ($this->app->runningInConsole()) {
             $this->publishes([

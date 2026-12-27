@@ -56,9 +56,18 @@ class RecaptchaV3
     /**
      * Without keys no token can be had, and refusing every guest would only hide the mistake.
      */
+    /**
+     * Whether reCAPTCHA keys are set for the site, regardless of whether it fires for the current
+     * request (that is isEnabled()). Used to disclose reCAPTCHA in the privacy policy.
+     */
+    public function isConfigured(): bool
+    {
+        return $this->sitekey !== '' && $this->secret !== '';
+    }
+
     private function hasKeys(): bool
     {
-        if ($this->sitekey !== '' && $this->secret !== '') {
+        if ($this->isConfigured()) {
             return true;
         }
 
