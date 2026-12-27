@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- A reCAPTCHA section for laravel-common's composable privacy page, registered when laravel-common is present and reCAPTCHA keys are configured. New public `RecaptchaV3::isConfigured()` reports whether the keys are set, regardless of whether reCAPTCHA fires for the current request.
+
 ## [1.7.0] - 2026-12-21
 
 _Stable release based on [1.7.0-rc.1]._
