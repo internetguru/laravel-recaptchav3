@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- The reCAPTCHA-off note now reads "reCAPTCHA is currently disabled.", a neutral wording that fits every case where reCAPTCHA does not run, including authenticated users on production.
+
 ## [1.9.1] - 2026-12-27
 
 ### Changed
