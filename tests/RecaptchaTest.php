@@ -204,6 +204,21 @@ class RecaptchaTest extends TestCase
         $this->assertSame(__('recaptchav3::messages.notice'), Blade::render('@recaptchaNotice'));
     }
 
+    public function test_the_disabled_banner_shows_even_outside_local_and_testing()
+    {
+        $this->app['env'] = 'production';
+
+        $disabled = new class('https://www.google.com/recaptcha', 'sitekey', 'secret', null, 0.7, app(HttpFactory::class), app(Request::class)) extends RecaptchaV3
+        {
+            public function isEnabled(): bool
+            {
+                return false;
+            }
+        };
+
+        $this->assertSame(__('recaptchav3::messages.disabled'), $disabled->notice());
+    }
+
     public function test_verify_refuses_an_unusable_token_without_asking_google()
     {
         Http::fake();

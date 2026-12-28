@@ -79,19 +79,16 @@ class RecaptchaV3
     }
 
     /**
-     * The sentence Google requires where its badge is hidden; in local and testing a note that
-     * reCAPTCHA is off, so a hidden badge is not mistaken for a broken one.
+     * When reCAPTCHA runs, the disclosure Google requires where its badge is hidden; otherwise a
+     * note that reCAPTCHA is off, so an installed but inactive package is never silently invisible.
      */
     public function notice(): string
     {
         if ($this->isEnabled()) {
             return (string) __('recaptchav3::messages.notice');
         }
-        if (app()->environment(['local', 'testing'])) {
-            return (string) __('recaptchav3::messages.disabled');
-        }
 
-        return '';
+        return (string) __('recaptchav3::messages.disabled');
     }
 
     public function initJs(): string
