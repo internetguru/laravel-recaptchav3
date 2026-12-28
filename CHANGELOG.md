@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [1.9.2] - 2026-12-28
+
+### Changed
+
+- The reCAPTCHA-off note now reads "reCAPTCHA is currently disabled.", a neutral wording that fits every case where reCAPTCHA does not run, including authenticated users on production.
+
 ## [1.9.1] - 2026-12-27
 
 ### Changed
@@ -261,6 +267,7 @@ _Stable release based on [3.0.0-rc.1]._
 
 - New changelog file.
 
+[1.9.2]: https://github.com/internetguru/laravel-recaptchav3/compare/v1.9.1...v1.9.2
 [1.9.1]: https://github.com/internetguru/laravel-recaptchav3/compare/v1.9.0...v1.9.1
 [1.9.0]: https://github.com/internetguru/laravel-recaptchav3/compare/v1.8.0...v1.9.0
 [1.9.0-rc.1]: https://github.com/internetguru/laravel-recaptchav3/compare/v1.8.0...staging
