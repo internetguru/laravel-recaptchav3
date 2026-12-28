@@ -196,12 +196,12 @@ class RecaptchaTest extends TestCase
         $this->assertStringContainsString("{action: 'login'}", $html);
     }
 
-    public function test_the_notice_is_printed_only_while_it_is_on()
+    public function test_the_notice_shows_the_disabled_banner_while_off_and_the_disclosure_while_on()
     {
-        $this->assertSame('', Blade::render('@recaptchaNotice'));
+        $this->assertSame(__('recaptchav3::messages.disabled'), Blade::render('@recaptchaNotice'));
 
         $this->app->instance(RecaptchaV3::class, $this->enabledRecaptcha());
-        $this->assertStringContainsString('https://policies.google.com/terms', Blade::render('@recaptchaNotice'));
+        $this->assertSame(__('recaptchav3::messages.notice'), Blade::render('@recaptchaNotice'));
     }
 
     public function test_verify_refuses_an_unusable_token_without_asking_google()

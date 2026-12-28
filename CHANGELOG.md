@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- In `local` and `testing`, `@recaptchaNotice` now shows a note that reCAPTCHA is disabled, so a hidden badge is not mistaken for a broken one. It stays empty in the other cases where reCAPTCHA does not fire (authenticated users, demo mode, missing keys).
+
 ## [1.8.0] - 2026-12-27
 
 _Stable release based on [1.8.0-rc.1]._
