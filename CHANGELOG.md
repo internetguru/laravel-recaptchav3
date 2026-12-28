@@ -6,6 +6,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+## [1.9.1] - 2026-12-27
+
+### Changed
+
+- `@recaptchaNotice` shows the reCAPTCHA-off note wherever reCAPTCHA is not running (authenticated users, demo mode, missing keys), not only in `local` and `testing`; the note now reads as a prompt to turn reCAPTCHA on or uninstall the package.
+
 ## [1.9.0] - 2026-12-27
 
 _Stable release based on [1.9.0-rc.1]._
@@ -258,6 +264,7 @@ _Stable release based on [3.0.0-rc.1]._
 - New changelog file.
 
 [Unreleased]: https://github.com/internetguru/laravel-recaptchav3/compare/staging...dev
+[1.9.1]: https://github.com/internetguru/laravel-recaptchav3/compare/v1.9.0...v1.9.1
 [1.9.0]: https://github.com/internetguru/laravel-recaptchav3/compare/v1.8.0...v1.9.0
 [1.9.0-rc.1]: https://github.com/internetguru/laravel-recaptchav3/compare/v1.8.0...staging
 [1.8.0]: https://github.com/internetguru/laravel-recaptchav3/compare/v1.7.0...v1.8.0
