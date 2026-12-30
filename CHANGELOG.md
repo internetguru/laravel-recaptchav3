@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `RecaptchaV3::skipUsersUsing()` narrows which signed-in users skip reCAPTCHA, for example to staff only. Without it, all of them still do.
+
 ## [1.9.2] - 2026-12-28
 
 ### Changed

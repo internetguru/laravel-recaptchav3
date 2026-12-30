@@ -2,6 +2,7 @@
 
 namespace Tests;
 
+use Illuminate\Auth\GenericUser;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Http\Request;
@@ -171,6 +172,35 @@ class RecaptchaTest extends TestCase
         $this->assertTrue($recaptcha->verify(null));
 
         Log::shouldHaveReceived('error')->once();
+    }
+
+    public function test_signed_in_users_skip_it_unless_the_application_narrows_them()
+    {
+        $this->app['env'] = 'production';
+        (new ReflectionProperty($this->app, 'isRunningInConsole'))->setValue($this->app, false);
+        $recaptcha = new RecaptchaV3('https://www.google.com/recaptcha', 'sitekey', 'secret', null, 0.7, app(HttpFactory::class), app(Request::class));
+        $enabledFor = function (string $role) use ($recaptcha): bool {
+            $this->actingAs(new GenericUser(['id' => 1, 'role' => $role]));
+
+            return $recaptcha->isEnabled();
+        };
+
+        $this->assertTrue($recaptcha->isEnabled());
+        $this->assertFalse($enabledFor('customer'));
+
+        RecaptchaV3::skipUsersUsing(fn (GenericUser $user): bool => $user->role === 'operator');
+
+        try {
+            $this->assertTrue($enabledFor('customer'));
+            $this->assertFalse($recaptcha->verify(null));
+            $this->assertFalse($enabledFor('operator'));
+            $this->assertTrue($recaptcha->verify(null));
+
+            auth()->forgetUser();
+            $this->assertTrue($recaptcha->isEnabled());
+        } finally {
+            RecaptchaV3::skipUsersUsing(null);
+        }
     }
 
     public function test_the_script_is_loaded_once_even_where_the_layout_prints_it()
