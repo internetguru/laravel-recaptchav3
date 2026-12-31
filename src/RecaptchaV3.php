@@ -2,6 +2,8 @@
 
 namespace InternetGuru\LaravelRecaptchaV3;
 
+use Closure;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Http\Request;
@@ -12,6 +14,9 @@ use InternetGuru\LaravelCommon\Support\Helpers;
 class RecaptchaV3
 {
     private const MAX_TOKEN_LENGTH = 16384;
+
+    /** @var ?Closure(Authenticatable): bool */
+    private static ?Closure $skipUsersUsing = null;
 
     public function __construct(
         protected string $origin,
@@ -26,6 +31,21 @@ class RecaptchaV3
     public function sitekey(): string
     {
         return $this->sitekey;
+    }
+
+    /**
+     * @param  ?Closure(Authenticatable): bool  $callback  null skips every signed-in user
+     */
+    public static function skipUsersUsing(?Closure $callback): void
+    {
+        self::$skipUsersUsing = $callback;
+    }
+
+    private function skipsUser(): bool
+    {
+        $user = auth()->user();
+
+        return $user !== null && (self::$skipUsersUsing === null || (self::$skipUsersUsing)($user));
     }
 
     public function isEnabled(): bool
@@ -46,7 +66,7 @@ class RecaptchaV3
         if (config('app.demo', false)) {
             return false;
         }
-        if (auth()->check()) {
+        if ($this->skipsUser()) {
             return false;
         }
 
@@ -276,8 +296,9 @@ class RecaptchaV3
      * An outage at Google lets the visitor through: refusing would stop every guest form.
      *
      * @param  ?string  $action  the action the token must have been fetched for
+     * @param  ?float  $minScore  asks for more than the configured score, never for less
      */
-    public function verify(?string $token, ?string $ip = null, ?string $action = null): bool
+    public function verify(?string $token, ?string $ip = null, ?string $action = null, ?float $minScore = null): bool
     {
         if (! $this->isEnabled()) {
             return true;
@@ -325,7 +346,7 @@ class RecaptchaV3
             return $this->refuse('wrong-hostname', $data);
         }
 
-        if (isset($data['score']) && $data['score'] < $this->score) {
+        if (isset($data['score']) && $data['score'] < max($this->score, $minScore ?? 0.0)) {
             return $this->refuse('low-score', $data);
         }
 
