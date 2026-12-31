@@ -40,7 +40,7 @@ php artisan vendor:publish --tag=recaptchav3-config
 
 Nothing to add: a middleware in the `web` group puts Google's script into the `<head>` of every HTML page while reCAPTCHA is on. `@recaptchaInit` prints the same script where a page does not go through that group.
 
-reCAPTCHA is off, and verification passes, in the console, in the `local` and `testing` environments, in demo mode (`app.demo`), for signed-in users, for requests signed with laravel-common, and without the keys, which logs an error.
+reCAPTCHA is off, and verification passes, in the console, in the `local` and `testing` environments, for signed-in users, for requests signed with laravel-common, and without the keys, which logs an error.
 
 Where customers can sign in too, let only some users skip it, for example staff. Call this in the `boot` method of a service provider:
 
@@ -148,6 +148,14 @@ Where the site hides Google's badge, print the notice Google requires instead, f
 ## A Stricter Score for One Form
 
 A second parameter asks for a higher score than `RECAPTCHAV3_SCORE`, for example while a form is under attack: `new Recaptcha('contact_submit', 0.9)` or `'recaptchav3:contact_submit,0.9'`. A lower one has no effect. The string rule also takes a message of your own under `g-recaptcha-response.recaptchav3`.
+
+## Safe Mode
+
+While laravel-common's safe mode is on, every form asks for a score 0.2 above `RECAPTCHAV3_SCORE`, at least 0.7 and at most 0.9. A form that asks for a score of its own gets that one instead, or the configured one when it is higher; laravel-user does so for sign-in, as Google rarely gives a person more than 0.9.
+
+## Demo Mode
+
+reCAPTCHA runs in demo mode (`app.demo`) like anywhere else. Allow the demo's domain for the keys in the Google reCAPTCHA console, or leave the keys out to keep it off.
 
 ## When Google Is Unavailable
 
