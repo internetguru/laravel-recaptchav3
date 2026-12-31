@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
+use InternetGuru\LaravelCommon\Support\SafeMode;
 use InternetGuru\LaravelRecaptchaV3\Middleware\InjectRecaptchaScript;
 use InternetGuru\LaravelRecaptchaV3\RecaptchaV3;
 use InternetGuru\LaravelRecaptchaV3\Rules\Recaptcha;
@@ -141,6 +142,42 @@ class RecaptchaTest extends TestCase
         $this->assertFalse($passes(new Recaptcha('login', 0.1)));
     }
 
+    #[DataProvider('safeModeScores')]
+    public function test_safe_mode_asks_for_a_higher_score(float $configured, ?float $own, float $required)
+    {
+        class_exists(SafeMode::class) || class_alias(FakeSafeMode::class, SafeMode::class);
+        $recaptcha = $this->enabledRecaptcha($configured);
+        $score = 0.0;
+        Http::fake(function () use (&$score) {
+            return Http::response(['success' => true, 'score' => $score]);
+        });
+
+        FakeSafeMode::$active = true;
+        try {
+            $score = $required;
+            $this->assertTrue($recaptcha->verify('token', minScore: $own));
+            $score = $required - 0.05;
+            $this->assertFalse($recaptcha->verify('token', minScore: $own));
+        } finally {
+            FakeSafeMode::$active = false;
+        }
+        $score = $configured;
+        $this->assertTrue($recaptcha->verify('token'));
+    }
+
+    /** @return array<string, array{float, ?float, float}> */
+    public static function safeModeScores(): array
+    {
+        return [
+            'a step more' => [0.6, null, 0.8],
+            'at least' => [0.3, null, 0.7],
+            'at most' => [0.8, null, 0.9],
+            'never less than configured' => [0.95, null, 0.95],
+            'a score of its own' => [0.5, 0.7, 0.7],
+            'a configured score above its own' => [0.8, 0.7, 0.8],
+        ];
+    }
+
     public function test_the_string_rule_uses_the_message_of_the_form()
     {
         $this->mock(RecaptchaV3::class)->shouldReceive('verify')->andReturn(false);
@@ -195,6 +232,8 @@ class RecaptchaTest extends TestCase
         (new ReflectionProperty($this->app, 'isRunningInConsole'))->setValue($this->app, false);
         $make = fn (string $secret) => new RecaptchaV3('https://www.google.com/recaptcha', 'sitekey', $secret, null, 0.7, app(HttpFactory::class), app(Request::class));
 
+        $this->assertTrue($make('secret')->isEnabled());
+        config(['app.demo' => true]);
         $this->assertTrue($make('secret')->isEnabled());
         $recaptcha = $make('');
         $this->assertFalse($recaptcha->isEnabled());
@@ -320,9 +359,9 @@ class RecaptchaTest extends TestCase
         $app['config']->set('ig-common.sanitize.except', ['g-recaptcha-response']);
     }
 
-    private function enabledRecaptcha(): RecaptchaV3
+    private function enabledRecaptcha(float $score = 0.7): RecaptchaV3
     {
-        return new class('https://www.google.com/recaptcha', 'sitekey', 'secret', null, 0.7, app(HttpFactory::class), app(Request::class)) extends RecaptchaV3
+        return new class('https://www.google.com/recaptcha', 'sitekey', 'secret', null, $score, app(HttpFactory::class), app(Request::class)) extends RecaptchaV3
         {
             public function isEnabled(): bool
             {
@@ -337,5 +376,16 @@ class RecaptchaTest extends TestCase
         $kernel->setMiddlewareGroups($kernel->getMiddlewareGroups());
 
         $this->assertContains(InjectRecaptchaScript::class, app('router')->getMiddlewareGroups()['web']);
+    }
+}
+
+// laravel-common is not installed here, as it requires this package
+class FakeSafeMode
+{
+    public static bool $active = false;
+
+    public static function active(): bool
+    {
+        return self::$active;
     }
 }

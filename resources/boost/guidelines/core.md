@@ -7,7 +7,6 @@ Google reCAPTCHA v3 for forms and Livewire components. laravel-common's `x-ig::f
 `RecaptchaV3::isEnabled()` is false, and verification passes, in any of these cases:
 - in the console
 - in the `local` and `testing` environments
-- in demo mode (`app.demo`)
 - for signed-in users, or only those accepted by the callback given to `RecaptchaV3::skipUsersUsing()` in a service provider
 - for requests with a valid laravel-common HMAC signature
 - without the keys, which logs an error
@@ -21,5 +20,6 @@ The keys come from `RECAPTCHAV3_SITEKEY` and `RECAPTCHAV3_SECRET`. So a missing 
 - **Plain form:** `@recaptchaField('action_name')` inside the form and `@recaptchaScript('action_name')` after its fields. Validate with `'g-recaptcha-response' => [Rule::requiredIf(fn () => app(RecaptchaV3::class)->isEnabled()), new Recaptcha('action_name')]`. Laravel skips a rule when its field is missing, so the `Recaptcha` rule (or the `recaptchav3` string rule) alone lets a request that omits the field through. A plain `required`, on the other hand, fails wherever reCAPTCHA is disabled and the field is not rendered.
 - **Livewire:** `@recaptchaLivewire('action_name')` in the form, the `WithRecaptcha` trait on the component, and `$this->verifyRecaptcha('action_name')` in the action, after validation and right before the side effect. It throws a `ValidationException` on failure.
 - Google accepts each token once: verify it once per submit. The snippets fetch a new one for every submit, so verify it in the action of `wire:submit`; a `wire:click` inside the form gets none.
+- In laravel-common's safe mode the required score rises by 0.2, within 0.7 and 0.9. A form giving a score of its own keeps that one.
 - When Google is unavailable, verification passes and logs a warning, so give an action open to guests a throttle too.
 - Action names may contain only letters, digits, slashes and underscores (Google's rule); `x-ig::form` derives its own.

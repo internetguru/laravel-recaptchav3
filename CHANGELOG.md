@@ -6,6 +6,14 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- In laravel-common's safe mode, forms ask for a score 0.2 higher than configured, at least 0.7 and at most 0.9. A form that asks for a score of its own keeps it.
+
+### Changed
+
+- reCAPTCHA also runs in demo mode. Allow the demo's domain for the keys in the Google reCAPTCHA console, or leave the keys out.
+
 ## [1.10.0] - 2026-12-30
 
 _Stable release based on [1.10.0-rc.1]._

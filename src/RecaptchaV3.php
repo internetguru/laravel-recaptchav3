@@ -10,10 +10,18 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use InternetGuru\LaravelCommon\Support\Helpers;
+use InternetGuru\LaravelCommon\Support\SafeMode;
 
 class RecaptchaV3
 {
     private const MAX_TOKEN_LENGTH = 16384;
+
+    private const SAFE_SCORE_STEP = 0.2;
+
+    private const LOWEST_SAFE_SCORE = 0.7;
+
+    // Google rarely gives a person more
+    private const STRICTEST_SAFE_SCORE = 0.9;
 
     /** @var ?Closure(Authenticatable): bool */
     private static ?Closure $skipUsersUsing = null;
@@ -61,9 +69,6 @@ class RecaptchaV3
             return false;
         }
         if (app()->environment('testing')) {
-            return false;
-        }
-        if (config('app.demo', false)) {
             return false;
         }
         if ($this->skipsUser()) {
@@ -296,7 +301,7 @@ class RecaptchaV3
      * An outage at Google lets the visitor through: refusing would stop every guest form.
      *
      * @param  ?string  $action  the action the token must have been fetched for
-     * @param  ?float  $minScore  asks for more than the configured score, never for less
+     * @param  ?float  $minScore  asks for more than the configured score, never for less; safe mode then adds nothing to it
      */
     public function verify(?string $token, ?string $ip = null, ?string $action = null, ?float $minScore = null): bool
     {
@@ -346,11 +351,19 @@ class RecaptchaV3
             return $this->refuse('wrong-hostname', $data);
         }
 
-        if (isset($data['score']) && $data['score'] < max($this->score, $minScore ?? 0.0)) {
+        if (isset($data['score']) && $data['score'] < max($this->score, $minScore ?? $this->safeModeScore())) {
             return $this->refuse('low-score', $data);
         }
 
         return true;
+    }
+
+    // laravel-common is optional, and its versions before 15.1 have no safe mode
+    private function safeModeScore(): float
+    {
+        return class_exists(SafeMode::class) && SafeMode::active()
+            ? min(self::STRICTEST_SAFE_SCORE, max(self::LOWEST_SAFE_SCORE, round($this->score + self::SAFE_SCORE_STEP, 2)))
+            : 0.0;
     }
 
     /**
