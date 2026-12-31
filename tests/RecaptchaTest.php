@@ -235,6 +235,9 @@ class RecaptchaTest extends TestCase
         $this->assertTrue($make('secret')->isEnabled());
         config(['app.demo' => true]);
         $this->assertTrue($make('secret')->isEnabled());
+        $this->assertFalse($make('')->isEnabled());
+        Log::shouldNotHaveReceived('error');
+        config(['app.demo' => false]);
         $recaptcha = $make('');
         $this->assertFalse($recaptcha->isEnabled());
         $this->assertFalse($recaptcha->isEnabled());

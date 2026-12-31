@@ -96,7 +96,8 @@ class RecaptchaV3
             return true;
         }
 
-        if (Cache::add('recaptchav3-missing-keys', true, 3600)) {
+        // A demo may leave the keys out on purpose
+        if (! config('app.demo') && Cache::add('recaptchav3-missing-keys', true, 3600)) {
             Log::error('reCAPTCHA is off: set RECAPTCHAV3_SITEKEY and RECAPTCHAV3_SECRET');
         }
 
