@@ -132,6 +132,8 @@ class RecaptchaTest extends TestCase
 
         $this->assertTrue($passes('recaptchav3:login'));
         $this->assertFalse($passes('recaptchav3:login,0.9'));
+        $this->assertTrue($passes('recaptchav3:,0.8'));
+        $this->assertFalse($passes('recaptchav3:,0.9'));
         $this->assertFalse($passes(new Recaptcha('login', 0.9)));
 
         $score = 0.3;

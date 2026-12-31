@@ -80,7 +80,7 @@ class RecaptchaV3ServiceProvider extends ServiceProvider
         Validator::extend('recaptchav3', function ($attribute, $value, $parameters, $validator) {
             $minScore = isset($parameters[1]) ? ['minScore' => (float) $parameters[1]] : [];
 
-            return app(RecaptchaV3::class)->verify(...['token' => is_string($value) ? $value : null, 'action' => $parameters[0] ?? null, ...$minScore]);
+            return app(RecaptchaV3::class)->verify(...['token' => is_string($value) ? $value : null, 'action' => ($parameters[0] ?? '') ?: null, ...$minScore]);
         });
 
         Validator::replacer('recaptchav3', function ($message, $attribute, $rule, $parameters) {
