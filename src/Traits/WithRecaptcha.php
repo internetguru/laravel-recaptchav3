@@ -13,13 +13,12 @@ trait WithRecaptcha
 
     /**
      * @param  ?string  $action  the action given to `@recaptchaLivewire`
-     * @param  ?float  $minScore  a score of its own, see RecaptchaV3::verify()
      */
-    public function verifyRecaptcha(?string $action = null, ?float $minScore = null): void
+    public function verifyRecaptcha(?string $action = null): void
     {
         $token = is_string($this->recaptchaToken) ? $this->recaptchaToken : '';
 
-        if (! app(RecaptchaV3::class)->verify(...['token' => $token, 'action' => $action, ...($minScore === null ? [] : ['minScore' => $minScore])])) {
+        if (! app(RecaptchaV3::class)->verify($token, action: $action)) {
             throw ValidationException::withMessages([
                 'recaptchaToken' => [__($token === '' ? 'recaptchav3::messages.not-loaded' : 'recaptchav3::messages.failed')],
             ]);

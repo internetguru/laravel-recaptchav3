@@ -169,12 +169,10 @@ class RecaptchaTest extends TestCase
     public static function safeModeScores(): array
     {
         return [
-            'a step more' => [0.6, null, 0.8],
-            'at least' => [0.3, null, 0.7],
-            'at most' => [0.8, null, 0.9],
-            'never less than configured' => [0.95, null, 0.95],
-            'a score of its own' => [0.5, 0.7, 0.7],
-            'a configured score above its own' => [0.8, 0.7, 0.8],
+            'at least 0.7' => [0.5, null, 0.7],
+            'the configured score when higher' => [0.8, null, 0.8],
+            'a score of its own when higher' => [0.5, 0.9, 0.9],
+            'at least 0.7 whatever the form asks for' => [0.5, 0.6, 0.7],
         ];
     }
 
@@ -223,21 +221,6 @@ class RecaptchaTest extends TestCase
         $this->assertSame(__('recaptchav3::messages.not-loaded'), $message(null));
         $this->assertSame(__('recaptchav3::messages.not-loaded'), $message(['token']));
         $this->assertSame(__('recaptchav3::messages.failed'), $message('token'));
-    }
-
-    public function test_a_livewire_component_can_ask_for_a_score_of_its_own()
-    {
-        $this->app->instance(RecaptchaV3::class, $this->enabledRecaptcha(0.5));
-        Http::fake(['*/api/siteverify' => Http::response(['success' => true, 'score' => 0.6, 'action' => 'order'])]);
-        $component = new class
-        {
-            use WithRecaptcha;
-        };
-        $component->recaptchaToken = 'token';
-
-        $component->verifyRecaptcha('order');
-        $this->expectException(ValidationException::class);
-        $component->verifyRecaptcha('order', 0.7);
     }
 
     public function test_missing_keys_switch_it_off_with_one_error()

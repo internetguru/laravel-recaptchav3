@@ -6,9 +6,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
-### Added
+### Changed
 
-- `verifyRecaptcha()` of the `WithRecaptcha` trait takes a score of its own as its second argument.
+- In laravel-common's safe mode every form asks for a score of at least 0.7, instead of 0.2 above the configured one.
 
 ## [1.11.0] - 2026-12-30
 

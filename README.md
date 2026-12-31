@@ -147,11 +147,11 @@ Where the site hides Google's badge, print the notice Google requires instead, f
 
 ## A Stricter Score for One Form
 
-A second parameter asks for a higher score than `RECAPTCHAV3_SCORE`, for example while a form is under attack: `new Recaptcha('contact_submit', 0.9)` or `'recaptchav3:contact_submit,0.9'`. A lower one has no effect. A Livewire component passes it as `$this->verifyRecaptcha('contact_submit', 0.9)`. The string rule also takes a message of your own under `g-recaptcha-response.recaptchav3`.
+A second parameter asks for a higher score than `RECAPTCHAV3_SCORE`, for example while a form is under attack: `new Recaptcha('contact_submit', 0.9)` or `'recaptchav3:contact_submit,0.9'`. A lower one has no effect. The string rule also takes a message of your own under `g-recaptcha-response.recaptchav3`.
 
 ## Safe Mode
 
-While laravel-common's safe mode is on, every form asks for a score 0.2 above `RECAPTCHAV3_SCORE`, at least 0.7 and at most 0.9. A form that asks for a score of its own gets that one instead, or the configured one when it is higher; laravel-user does so for sign-in, as Google rarely gives a person more than 0.9.
+While laravel-common's safe mode is on, every form asks for a score of at least 0.7, or for `RECAPTCHAV3_SCORE` or a score of its own when that is higher. It is not stricter on purpose: without a billing account Google gives only 0.1, 0.3, 0.7 or 0.9, so anything above 0.7 would refuse many people.
 
 ## Demo Mode
 
