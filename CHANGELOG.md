@@ -4,6 +4,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [1.10.0] - 2026-12-30
+
+_Stable release based on [1.10.0-rc.1]._
+
+## [1.10.0-rc.1] - 2026-12-30
+
+### Added
+
+- `RecaptchaV3::skipUsersUsing()` narrows which signed-in users skip reCAPTCHA, for example to staff only. Without it, all of them still do.
+- The validation rule takes a minimum score as its second parameter, `recaptchav3:contact_submit,0.9` or `new Recaptcha('contact_submit', 0.9)`, to ask for more than `RECAPTCHAV3_SCORE` on one form.
+- The string rule uses the message a form sets for it, such as `'g-recaptcha-response.recaptchav3' => '…'`, instead of always its own. A `validation.recaptchav3` text in the application's translations is used too.
+
 ## [1.9.2] - 2026-12-28
 
 ### Changed
@@ -267,6 +279,8 @@ _Stable release based on [3.0.0-rc.1]._
 
 - New changelog file.
 
+[1.10.0]: https://github.com/internetguru/laravel-recaptchav3/compare/v1.9.2...v1.10.0
+[1.10.0-rc.1]: https://github.com/internetguru/laravel-recaptchav3/compare/v1.9.2...staging
 [1.9.2]: https://github.com/internetguru/laravel-recaptchav3/compare/v1.9.1...v1.9.2
 [1.9.1]: https://github.com/internetguru/laravel-recaptchav3/compare/v1.9.0...v1.9.1
 [1.9.0]: https://github.com/internetguru/laravel-recaptchav3/compare/v1.8.0...v1.9.0

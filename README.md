@@ -42,6 +42,12 @@ Nothing to add: a middleware in the `web` group puts Google's script into the `<
 
 reCAPTCHA is off, and verification passes, in the console, in the `local` and `testing` environments, in demo mode (`app.demo`), for signed-in users, for requests signed with laravel-common, and without the keys, which logs an error.
 
+Where customers can sign in too, let only some users skip it, for example staff. Call this in the `boot` method of a service provider:
+
+```php
+RecaptchaV3::skipUsersUsing(fn (User $user): bool => $user->isAtLeast(Role::OPERATOR));
+```
+
 Where the site hides Google's badge, print the notice Google requires instead, for example in the footer:
 
 ```blade
@@ -138,6 +144,10 @@ Where the site hides Google's badge, print the notice Google requires instead, f
         }
     }
     ```
+
+## A Stricter Score for One Form
+
+A second parameter asks for a higher score than `RECAPTCHAV3_SCORE`, for example while a form is under attack: `new Recaptcha('contact_submit', 0.9)` or `'recaptchav3:contact_submit,0.9'`. A lower one has no effect. The string rule also takes a message of your own under `g-recaptcha-response.recaptchav3`.
 
 ## When Google Is Unavailable
 

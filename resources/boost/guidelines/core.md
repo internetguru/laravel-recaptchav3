@@ -8,7 +8,7 @@ Google reCAPTCHA v3 for forms and Livewire components. laravel-common's `x-ig::f
 - in the console
 - in the `local` and `testing` environments
 - in demo mode (`app.demo`)
-- for signed-in users
+- for signed-in users, or only those accepted by the callback given to `RecaptchaV3::skipUsersUsing()` in a service provider
 - for requests with a valid laravel-common HMAC signature
 - without the keys, which logs an error
 

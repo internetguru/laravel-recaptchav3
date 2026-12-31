@@ -2,12 +2,14 @@
 
 namespace Tests;
 
+use Illuminate\Auth\GenericUser;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use InternetGuru\LaravelRecaptchaV3\Middleware\InjectRecaptchaScript;
 use InternetGuru\LaravelRecaptchaV3\RecaptchaV3;
@@ -119,6 +121,35 @@ class RecaptchaTest extends TestCase
         $this->assertFalse($this->enabledRecaptcha()->verify('token', action: 'order'));
     }
 
+    public function test_a_rule_can_raise_the_score_but_not_lower_it()
+    {
+        $this->app->instance(RecaptchaV3::class, $this->enabledRecaptcha());
+        $score = 0.8;
+        Http::fake(function () use (&$score) {
+            return Http::response(['success' => true, 'score' => $score, 'action' => 'login']);
+        });
+        $passes = fn (mixed $rule): bool => Validator::make(['token' => 'token'], ['token' => [$rule]])->passes();
+
+        $this->assertTrue($passes('recaptchav3:login'));
+        $this->assertFalse($passes('recaptchav3:login,0.9'));
+        $this->assertTrue($passes('recaptchav3:,0.8'));
+        $this->assertFalse($passes('recaptchav3:,0.9'));
+        $this->assertFalse($passes(new Recaptcha('login', 0.9)));
+
+        $score = 0.3;
+        $this->assertFalse($passes('recaptchav3:login,0.1'));
+        $this->assertFalse($passes(new Recaptcha('login', 0.1)));
+    }
+
+    public function test_the_string_rule_uses_the_message_of_the_form()
+    {
+        $this->mock(RecaptchaV3::class)->shouldReceive('verify')->andReturn(false);
+        $message = fn (array $messages): string => Validator::make(['token' => 'token'], ['token' => 'recaptchav3:login'], $messages)->errors()->first();
+
+        $this->assertSame(__('recaptchav3::messages.failed'), $message([]));
+        $this->assertSame('Try later.', $message(['token.recaptchav3' => 'Try later.']));
+    }
+
     public function test_every_way_to_verify_passes_the_action_on_and_survives_an_array()
     {
         $this->app->instance(RecaptchaV3::class, $this->enabledRecaptcha());
@@ -171,6 +202,35 @@ class RecaptchaTest extends TestCase
         $this->assertTrue($recaptcha->verify(null));
 
         Log::shouldHaveReceived('error')->once();
+    }
+
+    public function test_signed_in_users_skip_it_unless_the_application_narrows_them()
+    {
+        $this->app['env'] = 'production';
+        (new ReflectionProperty($this->app, 'isRunningInConsole'))->setValue($this->app, false);
+        $recaptcha = new RecaptchaV3('https://www.google.com/recaptcha', 'sitekey', 'secret', null, 0.7, app(HttpFactory::class), app(Request::class));
+        $enabledFor = function (string $role) use ($recaptcha): bool {
+            $this->actingAs(new GenericUser(['id' => 1, 'role' => $role]));
+
+            return $recaptcha->isEnabled();
+        };
+
+        $this->assertTrue($recaptcha->isEnabled());
+        $this->assertFalse($enabledFor('customer'));
+
+        RecaptchaV3::skipUsersUsing(fn (GenericUser $user): bool => $user->role === 'operator');
+
+        try {
+            $this->assertTrue($enabledFor('customer'));
+            $this->assertFalse($recaptcha->verify(null));
+            $this->assertFalse($enabledFor('operator'));
+            $this->assertTrue($recaptcha->verify(null));
+
+            auth()->forgetUser();
+            $this->assertTrue($recaptcha->isEnabled());
+        } finally {
+            RecaptchaV3::skipUsersUsing(null);
+        }
     }
 
     public function test_the_script_is_loaded_once_even_where_the_layout_prints_it()

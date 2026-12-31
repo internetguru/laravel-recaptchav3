@@ -78,11 +78,13 @@ class RecaptchaV3ServiceProvider extends ServiceProvider
         });
 
         Validator::extend('recaptchav3', function ($attribute, $value, $parameters, $validator) {
-            return app(RecaptchaV3::class)->verify(is_string($value) ? $value : null, action: $parameters[0] ?? null);
+            $minScore = isset($parameters[1]) ? ['minScore' => (float) $parameters[1]] : [];
+
+            return app(RecaptchaV3::class)->verify(...['token' => is_string($value) ? $value : null, 'action' => ($parameters[0] ?? '') ?: null, ...$minScore]);
         });
 
         Validator::replacer('recaptchav3', function ($message, $attribute, $rule, $parameters) {
-            return trans('recaptchav3::messages.failed');
+            return $message === 'validation.recaptchav3' ? trans('recaptchav3::messages.failed') : $message;
         });
 
         $this->excludeTokenFromSanitizing();
