@@ -4,7 +4,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
-## [Unreleased]
+## [1.12.0-rc.1] - 2026-12-31
 
 ### Changed
 
@@ -299,7 +299,7 @@ _Stable release based on [3.0.0-rc.1]._
 
 - New changelog file.
 
-[Unreleased]: https://github.com/internetguru/laravel-recaptchav3/compare/staging...dev
+[1.12.0-rc.1]: https://github.com/internetguru/laravel-recaptchav3/compare/v1.11.0...staging
 [1.11.0]: https://github.com/internetguru/laravel-recaptchav3/compare/v1.10.0...v1.11.0
 [1.11.0-rc.1]: https://github.com/internetguru/laravel-recaptchav3/compare/v1.10.0...staging
 [1.10.0]: https://github.com/internetguru/laravel-recaptchav3/compare/v1.9.2...v1.10.0
