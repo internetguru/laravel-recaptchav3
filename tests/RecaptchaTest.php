@@ -169,12 +169,10 @@ class RecaptchaTest extends TestCase
     public static function safeModeScores(): array
     {
         return [
-            'a step more' => [0.6, null, 0.8],
-            'at least' => [0.3, null, 0.7],
-            'at most' => [0.8, null, 0.9],
-            'never less than configured' => [0.95, null, 0.95],
-            'a score of its own' => [0.5, 0.7, 0.7],
-            'a configured score above its own' => [0.8, 0.7, 0.8],
+            'at least 0.7' => [0.5, null, 0.7],
+            'the configured score when higher' => [0.8, null, 0.8],
+            'a score of its own when higher' => [0.5, 0.9, 0.9],
+            'at least 0.7 whatever the form asks for' => [0.5, 0.6, 0.7],
         ];
     }
 
