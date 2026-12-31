@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use InternetGuru\LaravelRecaptchaV3\Middleware\InjectRecaptchaScript;
 use InternetGuru\LaravelRecaptchaV3\RecaptchaV3;
@@ -118,6 +119,33 @@ class RecaptchaTest extends TestCase
 
         $this->assertTrue($this->enabledRecaptcha()->verify('token', action: 'login'));
         $this->assertFalse($this->enabledRecaptcha()->verify('token', action: 'order'));
+    }
+
+    public function test_a_rule_can_raise_the_score_but_not_lower_it()
+    {
+        $this->app->instance(RecaptchaV3::class, $this->enabledRecaptcha());
+        $score = 0.8;
+        Http::fake(function () use (&$score) {
+            return Http::response(['success' => true, 'score' => $score, 'action' => 'login']);
+        });
+        $passes = fn (mixed $rule): bool => Validator::make(['token' => 'token'], ['token' => [$rule]])->passes();
+
+        $this->assertTrue($passes('recaptchav3:login'));
+        $this->assertFalse($passes('recaptchav3:login,0.9'));
+        $this->assertFalse($passes(new Recaptcha('login', 0.9)));
+
+        $score = 0.3;
+        $this->assertFalse($passes('recaptchav3:login,0.1'));
+        $this->assertFalse($passes(new Recaptcha('login', 0.1)));
+    }
+
+    public function test_the_string_rule_uses_the_message_of_the_form()
+    {
+        $this->mock(RecaptchaV3::class)->shouldReceive('verify')->andReturn(false);
+        $message = fn (array $messages): string => Validator::make(['token' => 'token'], ['token' => 'recaptchav3:login'], $messages)->errors()->first();
+
+        $this->assertSame(__('recaptchav3::messages.failed'), $message([]));
+        $this->assertSame('Try later.', $message(['token.recaptchav3' => 'Try later.']));
     }
 
     public function test_every_way_to_verify_passes_the_action_on_and_survives_an_array()

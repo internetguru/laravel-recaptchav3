@@ -296,8 +296,9 @@ class RecaptchaV3
      * An outage at Google lets the visitor through: refusing would stop every guest form.
      *
      * @param  ?string  $action  the action the token must have been fetched for
+     * @param  ?float  $minScore  asks for more than the configured score, never for less
      */
-    public function verify(?string $token, ?string $ip = null, ?string $action = null): bool
+    public function verify(?string $token, ?string $ip = null, ?string $action = null, ?float $minScore = null): bool
     {
         if (! $this->isEnabled()) {
             return true;
@@ -345,7 +346,7 @@ class RecaptchaV3
             return $this->refuse('wrong-hostname', $data);
         }
 
-        if (isset($data['score']) && $data['score'] < $this->score) {
+        if (isset($data['score']) && $data['score'] < max($this->score, $minScore ?? 0.0)) {
             return $this->refuse('low-score', $data);
         }
 

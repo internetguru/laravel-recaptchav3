@@ -145,6 +145,10 @@ Where the site hides Google's badge, print the notice Google requires instead, f
     }
     ```
 
+## A Stricter Score for One Form
+
+A second parameter asks for a higher score than `RECAPTCHAV3_SCORE`, for example while a form is under attack: `new Recaptcha('contact_submit', 0.9)` or `'recaptchav3:contact_submit,0.9'`. A lower one has no effect. The string rule also takes a message of your own under `g-recaptcha-response.recaptchav3`.
+
 ## When Google Is Unavailable
 
 Verification passes and logs a warning when Google cannot be reached within a few seconds or answers with a server error, so an outage does not stop your forms. Give an action open to guests a throttle of its own as well. Refusals are logged at the `info` level with their reason, error codes and score; a wrong action or hostname as a warning and a wrong secret as an error, as these point to the setup.
