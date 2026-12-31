@@ -147,7 +147,7 @@ Where the site hides Google's badge, print the notice Google requires instead, f
 
 ## A Stricter Score for One Form
 
-A second parameter asks for a higher score than `RECAPTCHAV3_SCORE`, for example while a form is under attack: `new Recaptcha('contact_submit', 0.9)` or `'recaptchav3:contact_submit,0.9'`. A lower one has no effect. The string rule also takes a message of your own under `g-recaptcha-response.recaptchav3`.
+A second parameter asks for a higher score than `RECAPTCHAV3_SCORE`, for example while a form is under attack: `new Recaptcha('contact_submit', 0.9)` or `'recaptchav3:contact_submit,0.9'`. A lower one has no effect. A Livewire component passes it as `$this->verifyRecaptcha('contact_submit', 0.9)`. The string rule also takes a message of your own under `g-recaptcha-response.recaptchav3`.
 
 ## Safe Mode
 

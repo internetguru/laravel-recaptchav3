@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `verifyRecaptcha()` of the `WithRecaptcha` trait takes a score of its own as its second argument.
+
 ## [1.11.0] - 2026-12-30
 
 _Stable release based on [1.11.0-rc.1]._

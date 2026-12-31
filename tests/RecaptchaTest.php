@@ -225,6 +225,21 @@ class RecaptchaTest extends TestCase
         $this->assertSame(__('recaptchav3::messages.failed'), $message('token'));
     }
 
+    public function test_a_livewire_component_can_ask_for_a_score_of_its_own()
+    {
+        $this->app->instance(RecaptchaV3::class, $this->enabledRecaptcha(0.5));
+        Http::fake(['*/api/siteverify' => Http::response(['success' => true, 'score' => 0.6, 'action' => 'order'])]);
+        $component = new class
+        {
+            use WithRecaptcha;
+        };
+        $component->recaptchaToken = 'token';
+
+        $component->verifyRecaptcha('order');
+        $this->expectException(ValidationException::class);
+        $component->verifyRecaptcha('order', 0.7);
+    }
+
     public function test_missing_keys_switch_it_off_with_one_error()
     {
         Log::spy();
