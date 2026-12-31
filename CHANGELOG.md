@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 - `RecaptchaV3::skipUsersUsing()` narrows which signed-in users skip reCAPTCHA, for example to staff only. Without it, all of them still do.
 - The validation rule takes a minimum score as its second parameter, `recaptchav3:contact_submit,0.9` or `new Recaptcha('contact_submit', 0.9)`, to ask for more than `RECAPTCHAV3_SCORE` on one form.
-- The string rule uses the message a form sets for it, such as `'g-recaptcha-response.recaptchav3' => '…'`, instead of always its own.
+- The string rule uses the message a form sets for it, such as `'g-recaptcha-response.recaptchav3' => '…'`, instead of always its own. A `validation.recaptchav3` text in the application's translations is used too.
 
 ## [1.9.2] - 2026-12-28
 
