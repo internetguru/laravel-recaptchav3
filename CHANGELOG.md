@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Google's badge is hidden on every page that shows the reCAPTCHA notice, such as in laravel-common's footer. Remove the application's own `.grecaptcha-badge` style.
+
 ## [1.13.0] - 2027-01-01
 
 _Stable release based on [1.13.0-rc.1]._
@@ -313,6 +319,7 @@ _Stable release based on [3.0.0-rc.1]._
 
 - New changelog file.
 
+[Unreleased]: https://github.com/internetguru/laravel-recaptchav3/compare/staging...dev
 [1.13.0]: https://github.com/internetguru/laravel-recaptchav3/compare/v1.12.0...v1.13.0
 [1.13.0-rc.1]: https://github.com/internetguru/laravel-recaptchav3/compare/v1.12.0...staging
 [1.12.0]: https://github.com/internetguru/laravel-recaptchav3/compare/v1.11.0...v1.12.0
