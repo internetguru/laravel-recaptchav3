@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Passed and refused checks count toward laravel-common's automatic safe mode, from its version 15.9. Google's outages and a wrong secret, action or hostname do not.
+
 ## [1.12.0] - 2026-12-31
 
 _Stable release based on [1.12.0-rc.1]._

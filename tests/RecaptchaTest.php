@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
+use InternetGuru\LaravelCommon\Support\AttackSignals;
 use InternetGuru\LaravelCommon\Support\SafeMode;
 use InternetGuru\LaravelRecaptchaV3\Middleware\InjectRecaptchaScript;
 use InternetGuru\LaravelRecaptchaV3\RecaptchaV3;
@@ -140,6 +141,37 @@ class RecaptchaTest extends TestCase
         $score = 0.3;
         $this->assertFalse($passes('recaptchav3:login,0.1'));
         $this->assertFalse($passes(new Recaptcha('login', 0.1)));
+    }
+
+    /**
+     * @param  array<string, mixed>|string  $answer
+     * @param  list<bool>  $reported
+     */
+    #[DataProvider('reportedChecks')]
+    public function test_checks_are_reported_as_signs_of_an_attack(array|string $answer, int $status, array $reported, ?string $token = 'token')
+    {
+        class_exists(AttackSignals::class) || class_alias(FakeAttackSignals::class, AttackSignals::class);
+        FakeAttackSignals::$refused = [];
+        Http::fake(['*' => Http::response($answer, $status)]);
+
+        $this->enabledRecaptcha(0.5)->verify($token, action: 'login', minScore: 0.7);
+
+        $this->assertSame($reported, FakeAttackSignals::$refused);
+    }
+
+    public static function reportedChecks(): array
+    {
+        return [
+            'passed' => [['success' => true, 'score' => 0.9, 'action' => 'login'], 200, [false]],
+            'low score' => [['success' => true, 'score' => 0.1, 'action' => 'login'], 200, [true]],
+            'below a stricter score only' => [['success' => true, 'score' => 0.6, 'action' => 'login'], 200, []],
+            'rejected token' => [['success' => false, 'error-codes' => ['invalid-input-response']], 200, [true]],
+            'no token' => [[], 200, [true], null],
+            'wrong secret' => [['success' => false, 'error-codes' => ['invalid-input-secret']], 200, []],
+            'wrong action' => [['success' => true, 'score' => 0.9, 'action' => 'other'], 200, []],
+            'Google unavailable' => [[], 503, []],
+            'no verdict' => ['Too many requests', 429, []],
+        ];
     }
 
     #[DataProvider('safeModeScores')]
@@ -381,6 +413,17 @@ class RecaptchaTest extends TestCase
 }
 
 // laravel-common is not installed here, as it requires this package
+class FakeAttackSignals
+{
+    /** @var list<bool> */
+    public static array $refused = [];
+
+    public static function recaptchaChecked(bool $refused): void
+    {
+        self::$refused[] = $refused;
+    }
+}
+
 class FakeSafeMode
 {
     public static bool $active = false;
