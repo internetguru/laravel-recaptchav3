@@ -9,6 +9,7 @@ use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use InternetGuru\LaravelCommon\Support\AttackSignals;
 use InternetGuru\LaravelCommon\Support\Helpers;
 use InternetGuru\LaravelCommon\Support\SafeMode;
 
@@ -351,6 +352,7 @@ class RecaptchaV3
         if (isset($data['score']) && $data['score'] < max($this->score, $minScore ?? 0.0, $this->safeModeScore())) {
             return $this->refuse('low-score', $data);
         }
+        $this->reportCheck(refused: false);
 
         return true;
     }
@@ -359,6 +361,14 @@ class RecaptchaV3
     private function safeModeScore(): float
     {
         return class_exists(SafeMode::class) && SafeMode::active() ? self::SAFE_SCORE : 0.0;
+    }
+
+    // Many refusals are a sign of an attack; laravel-common is optional, and its versions before 15.9 do not count them
+    private function reportCheck(bool $refused): void
+    {
+        if (class_exists(AttackSignals::class)) {
+            AttackSignals::recaptchaChecked($refused);
+        }
     }
 
     /**
@@ -383,6 +393,16 @@ class RecaptchaV3
             'action' => $data['action'] ?? null,
             'hostname' => $data['hostname'] ?? null,
         ]);
+
+        // Neither a mistake in the setup, an answer without a verdict nor a stricter score of one form marks a bot
+        $marksBot = match ($reason) {
+            'rejected' => isset($data['success']),
+            'low-score' => $data['score'] < $this->score,
+            default => true,
+        };
+        if ($level === 'info' && $marksBot) {
+            $this->reportCheck(refused: true);
+        }
 
         return false;
     }

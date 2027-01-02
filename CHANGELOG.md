@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Passed and refused checks count toward laravel-common's automatic safe mode, from its version 15.9. Google's outages and a wrong secret, action or hostname do not.
+
 ## [1.12.0] - 2026-12-31
 
 _Stable release based on [1.12.0-rc.1]._
@@ -303,6 +309,7 @@ _Stable release based on [3.0.0-rc.1]._
 
 - New changelog file.
 
+[Unreleased]: https://github.com/internetguru/laravel-recaptchav3/compare/staging...dev
 [1.12.0]: https://github.com/internetguru/laravel-recaptchav3/compare/v1.11.0...v1.12.0
 [1.12.0-rc.1]: https://github.com/internetguru/laravel-recaptchav3/compare/v1.11.0...staging
 [1.11.0]: https://github.com/internetguru/laravel-recaptchav3/compare/v1.10.0...v1.11.0
