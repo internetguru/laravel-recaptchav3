@@ -317,6 +317,26 @@ class RecaptchaTest extends TestCase
         $this->assertSame(1, substr_count($load(Blade::render('@recaptchaInit')), 'api.js'));
     }
 
+    public function test_the_badge_is_hidden_only_where_the_page_shows_the_notice()
+    {
+        $load = fn (string $head, string $body) => (string) (new InjectRecaptchaScript)->handle(
+            app(Request::class),
+            fn () => response("<html><head>$head</head><body>$body</body></html>", 200, ['Content-Type' => 'text/html']),
+        )->getContent();
+
+        $this->assertStringNotContainsString('grecaptcha-badge', $load('', Blade::render('@recaptchaNotice')));
+
+        $this->app->instance(RecaptchaV3::class, $this->enabledRecaptcha());
+        $notice = Blade::render('@recaptchaNotice');
+
+        $this->assertStringContainsString('.grecaptcha-badge { visibility: hidden; }</style></head>', $load('', $notice));
+        $this->assertStringContainsString('.grecaptcha-badge', $load(Blade::render('@recaptchaInit'), $notice));
+        $this->assertStringNotContainsString('grecaptcha-badge', $load('', 'No notice'));
+
+        app('translator')->addLines(['messages.notice' => ''], 'en', 'recaptchav3');
+        $this->assertStringNotContainsString('grecaptcha-badge', $load('', 'No notice'));
+    }
+
     public function test_two_forms_with_one_action_keep_their_own_fields()
     {
         $this->app->instance(RecaptchaV3::class, $this->enabledRecaptcha());

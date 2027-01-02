@@ -48,11 +48,13 @@ Where customers can sign in too, let only some users skip it, for example staff.
 RecaptchaV3::skipUsersUsing(fn (User $user): bool => $user->isAtLeast(Role::OPERATOR));
 ```
 
-Where the site hides Google's badge, print the notice Google requires instead, for example in the footer:
+Google's floating badge is hidden on every page that shows the notice Google requires instead, so the site needs no style of its own. laravel-common's footer prints the notice; elsewhere, print it yourself:
 
 ```blade
 <p>@recaptchaNotice</p>
 ```
+
+A page without the notice, or outside the `web` group, keeps the badge.
 
 ### Standard Forms (Controllers)
 

@@ -9,6 +9,8 @@ use InternetGuru\LaravelRecaptchaV3\RecaptchaV3;
 
 class InjectRecaptchaScript
 {
+    private const HIDE_BADGE = '<style>.grecaptcha-badge { visibility: hidden; }</style>';
+
     /** @return \Symfony\Component\HttpFoundation\Response */
     public function handle(Request $request, Closure $next)
     {
@@ -19,17 +21,27 @@ class InjectRecaptchaScript
             return $response;
         }
 
-        // Insert ReCaptcha script before the closing </head> tag
-        $recaptchaScript = app(RecaptchaV3::class)->initJs();
+        $recaptcha = app(RecaptchaV3::class);
         $content = (string) $response->getContent();
-        if (str_contains($content, $recaptchaScript)) {
-            return $response;
-        }
-        $content = str_replace('</head>', $recaptchaScript.'</head>', $content);
+        $head = '';
 
-        $response->setContent($content);
+        if (! str_contains($content, $recaptcha->initJs())) {
+            $head .= $recaptcha->initJs();
+        }
+        if ($this->showsNotice($content, $recaptcha->notice())) {
+            $head .= self::HIDE_BADGE;
+        }
+        if ($head !== '') {
+            $response->setContent(str_replace('</head>', $head.'</head>', $content));
+        }
 
         return $response;
+    }
+
+    // Google allows hiding its badge only where the page shows the notice instead
+    private function showsNotice(string $content, string $notice): bool
+    {
+        return $notice !== '' && str_contains($content, $notice);
     }
 
     /** @param  mixed  $response */

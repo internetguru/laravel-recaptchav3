@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Google's badge is hidden on every page that shows the reCAPTCHA notice, such as in laravel-common's footer. Remove the application's own `.grecaptcha-badge` style.
+
 ## [1.13.0] - 2027-01-01
 
 _Stable release based on [1.13.0-rc.1]._
