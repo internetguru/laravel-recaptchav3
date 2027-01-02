@@ -153,6 +153,8 @@ A second parameter asks for a higher score than `RECAPTCHAV3_SCORE`, for example
 
 While laravel-common's safe mode is on, every form asks for a score of at least 0.7, or for `RECAPTCHAV3_SCORE` or a score of its own when that is higher. It is not stricter on purpose: without a billing account Google gives only 0.1, 0.3, 0.7 or 0.9, so anything above 0.7 would refuse many people.
 
+Passed and refused checks also count toward turning it on automatically, from laravel-common 15.9 (see `IG_SAFE_AUTO` there). Google's outages, a wrong secret, action or hostname, and a refusal only by a form's own stricter score do not count.
+
 ## Demo Mode
 
 reCAPTCHA runs in demo mode (`app.demo`) like anywhere else. Allow the demo's domain for the keys in the Google reCAPTCHA console, or leave the keys out to keep it off.
